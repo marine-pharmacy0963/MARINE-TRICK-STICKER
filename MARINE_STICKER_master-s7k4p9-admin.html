@@ -1,330 +1,61 @@
-<!doctype html>
-<html lang="ja">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MARINE STICKER MASTER v2</title>
-<style>
-*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:#eef8fb;color:#173d4d}
-header{background:#18576d;color:#fff;padding:14px 16px}main{max-width:1200px;margin:auto;padding:10px}
-section{background:#fff;border:1px solid #c9e3ea;border-radius:12px;padding:12px;margin:10px 0}
-h2{margin:0 0 10px;font-size:18px}button,input,select{font:inherit;padding:8px 10px;border:1px solid #a8cdd8;border-radius:8px;background:#fff;color:inherit}button{cursor:pointer}button.primary{background:#16718a;color:#fff}button.danger{color:#a22}.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.note{font-size:12px;color:#56717d}.hidden{display:none!important}.layout{display:grid;grid-template-columns:330px 1fr;gap:10px}.tiles{display:flex;flex-wrap:wrap;gap:8px;max-height:260px;overflow:auto}.tile{width:92px;border:1px solid #c9e3ea;border-radius:10px;padding:6px;background:#fbfeff}.tile.on{outline:3px solid #25a5bd}.tile img{width:100%;height:72px;object-fit:contain;display:block}.tile .cap{font-size:12px;line-height:1.25;word-break:break-word;margin-top:4px}.boardwrap{background:#d4eaf0;border-radius:12px;overflow:hidden}.board{width:100%;display:block;touch-action:none;background:#d8eef4}.row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}label.inline{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}.status{white-space:pre-wrap}.small{font-size:13px}.pill{display:inline-block;background:#eef7fa;border:1px solid #c9e3ea;border-radius:999px;padding:2px 10px;font-size:12px}
-@media(max-width:860px){.layout{grid-template-columns:1fr}}
-@media print{header,#setup,#templates,#picker,#controls,#savebar,.status{display:none!important}section{border:0;padding:0;margin:0}.boardwrap{border-radius:0}}
-</style>
-</head>
-<body>
-<header><strong id="title">MARINE STICKER MASTER v2</strong><div class="small">自由に貼るモード＋配置テンプレから作る「はめこみ」モード</div></header>
-<main>
-<section id="setup">
-  <h2>素材読み込み・公開設定</h2>
-  <div class="bar">
-    <label class="inline">素材JSON <input id="manifest" value="data/games/STICKER.json" style="min-width:260px"></label>
-    <button id="loadManifest" class="primary">読み込み</button>
-  </div>
-  <div class="bar">
-    <label class="inline">公開モード
-      <select id="publicMode">
-        <option value="free">自由に貼る</option>
-        <option value="template">はめこみ専用</option>
-        <option value="both">両方</option>
-      </select>
-    </label>
-    <label class="inline">初期サイズ% <input id="initialSize" type="number" min="5" max="120" value="18" style="width:80px"></label>
-    <label class="inline"><input id="showPose" type="checkbox">公開画面にポーズ名を表示</label>
-    <label class="inline"><input id="guideGhost" type="checkbox" checked>はめこみで薄い見本を表示</label>
-  </div>
-  <div class="bar">
-    <button id="publish" class="primary">公開用HTML出力</button>
-  </div>
-  <div class="note">ASSETS MASTERで書き出したSTICKER用JSONを読み込みます。背景とシールを配置してテンプレ保存すると、その配置を使った「はめこみ」ゲームとして公開できます。</div>
-</section>
-
-<section id="templates">
-  <h2>レイアウトテンプレート <span id="templateCount" class="pill">0件</span></h2>
-  <div class="bar">
-    <input id="templateName" placeholder="テンプレ名" style="min-width:220px">
-    <button id="saveTemplate">現在の配置をテンプレ保存</button>
-    <button id="overwriteTemplate">選択テンプレ上書き</button>
-  </div>
-  <div class="bar">
-    <select id="templatePick" style="min-width:250px"></select>
-    <button id="loadTemplate">テンプレを配置として読み込む</button>
-    <button id="startTemplate">はめこみ開始</button>
-    <button id="deleteTemplate" class="danger">削除</button>
-    <button id="stopTemplate">はめこみ終了</button>
-  </div>
-  <div class="note">背景に自然な感じでシールを貼ってからテンプレ保存すると、その配置をそのままゲーム化できます。</div>
-</section>
-
-<div id="status" class="status"></div>
-
-<div class="layout">
-  <section id="picker">
-    <h2>背景</h2>
-    <div class="bar"><select id="bgSelect"></select><button id="randomBg">ランダム背景</button></div>
-    <div id="bgTiles" class="tiles"></div>
-
-    <h2>シール</h2>
-    <div class="bar">
-      <select id="mode">
-        <option value="choose">キャラ・ポーズを選ぶ</option>
-        <option value="template">はめこみゲーム</option>
-      </select>
-    </div>
-    <div id="choosePanel">
-      <input id="charQuery" placeholder="キャラクター検索">
-      <div id="charTiles" class="tiles"></div>
-      <div id="poseTiles" class="tiles"></div>
-    </div>
-    <div id="templatePanel" class="hidden">
-      <div id="handTiles" class="tiles"></div>
-      <div id="handNote" class="note">テンプレ用のシールです。選んで、見本の位置にはめ込みます。</div>
-    </div>
-    <div id="pickNote" class="note">シールを選んで背景をタップすると貼れます。</div>
-  </section>
-
-  <section>
-    <h2>シール台紙 <span id="count" class="pill">0</span></h2>
-    <div class="boardwrap"><canvas id="board" class="board" width="1200" height="780"></canvas></div>
-    <div id="controls">
-      <div class="bar">
-        <button id="deselect">選択解除</button>
-        <button id="remove" class="danger">剥がす</button>
-        <button id="clear">全部剥がす</button>
-      </div>
-      <div id="selectedBox" class="hidden">
-        <div><strong id="selectedName"></strong></div>
-        <div class="row"><label>大きさ <span id="sizeLabel"></span></label><input id="sizeRange" type="range" min="5" max="150" value="18"></div>
-        <div class="row"><label>回転 <span id="angleLabel"></span></label><input id="angleRange" type="range" min="-180" max="180" value="0"></div>
-        <div class="bar"><button id="flip">左右反転</button><button id="resetAngle">回転を0°に戻す</button></div>
-      </div>
-      <div class="note">ドラッグで移動。テンプレモードでは、見本の近くをタップするとスナップします。スマホ2本指操作はこの簡易版では未実装です。</div>
-    </div>
-  </section>
-</div>
-
-<section id="savebar">
-  <h2>保存</h2>
-  <div class="bar"><button id="savePng" class="primary">PNG保存</button><button id="saveScene">作品JSON保存</button><button id="loadScene">作品JSON読込</button><button id="printBtn">印刷</button></div>
-</section>
-</main>
-
-<script>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MARINE STICKER MASTER</title><style>
+*{box-sizing:border-box}body{margin:0;background:#edf8fc;color:#163e51;font:15px system-ui,sans-serif}header{background:#164d65;color:white;padding:16px}main{max-width:1100px;margin:auto;padding:10px}section{background:white;border:1px solid #c7e2ea;border-radius:12px;padding:12px;margin:10px 0}h2{font-size:17px;margin:0 0 10px}button,select,input{font:inherit;padding:9px;border:1px solid #a7cbd8;border-radius:8px;background:white;color:inherit;max-width:100%}button{cursor:pointer}button:disabled{opacity:.4}button.primary{background:#17677d;color:white}button.on{outline:3px solid #24a9bc}label{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.bar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:8px 0}.tiles{display:flex;overflow-x:auto;gap:8px;padding:5px;min-height:45px}.tile{flex:0 0 100px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;overflow-wrap:anywhere}.tile img{width:80px;height:75px;object-fit:contain}.board{background:#d4eaf0;position:relative;width:100%;touch-action:none;user-select:none;-webkit-user-select:none}canvas{display:block;width:100%;height:auto;touch-action:none;-webkit-touch-callout:none}.note{font-size:12px;color:#52717f}.danger{color:#a12839}input[type=range]{padding:0;flex:1;min-width:90px}.hidden{display:none!important}#status{white-space:pre-wrap}#editor{position:relative}#peel{background:#fff4dc;padding:8px;border-radius:8px}summary{cursor:pointer;font-weight:bold} @media(min-width:850px){.layout{display:grid;grid-template-columns:300px 1fr;gap:10px}.tiles{flex-wrap:wrap;max-height:220px;overflow:auto}}@media print{#puzzles,header,#setup,#picker,#controls,#outputs,#status{display:none!important}main,section{margin:0;padding:0;border:0} .layout{display:block}canvas{width:100%}}
+</style></head><body><header><strong id="title">MARINE STICKER MASTER</strong><div>海の街に、好きなシールを貼ろう！</div></header><main><section id="setup"><h2>管理・素材設定</h2><div class="bar"><button id="sync">共通ASSETSから同期</button><button id="zipin">ASSETS ZIP読み込み</button><button id="loadweb">公開assets読み込み</button><input id="manifest" value="data/games/STICKER.json" aria-label="素材JSONの場所"></div><div class="bar"><button id="localbg">背景画像追加</button><button id="localpose">シール画像追加</button><button id="searchin">SEARCH公開JSON読み込み</button><span class="note">SEARCHの公開JSONは画像パスを参照します。</span></div><details><summary>公開用ルール</summary><div class="bar"><label>初期背景<select id="bgmode"><option value="choose">選択</option><option value="random">ランダム</option></select></label><label>シール方式<select id="stickmode"><option value="both">両方</option><option value="random">ランダムのみ</option><option value="choose">選択のみ</option></select></label><label>ランダム配布数<input id="pack" type="number" min="1" max="100" value="10" style="width:75px"></label><label>最大配置数<input id="limit" type="number" min="1" max="200" value="100" style="width:75px"></label><label>初期サイズ％<input id="initial" type="number" min="2" max="100" value="18" style="width:75px"></label><label><input type="checkbox" id="applyscale">素材サイズ補正を適用</label><label><input type="checkbox" id="dup" checked>同じポーズを複数使用可</label><label><input type="checkbox" id="showPose">公開画面にポーズ名を表示</label><label>回転<select id="rotatePolicy"><option value="free">全シール許可</option><option value="asset">ASSETS設定に従う</option><option value="off">禁止</option></select></label><label>反転<select id="flipPolicy"><option value="free">全シール許可</option><option value="asset">ASSETS設定に従う</option><option value="off">禁止</option></select></label></div><label>公開モード <select id="publicMode"><option value="both">自由・はめこみ両方</option><option value="free">自由のみ</option><option value="puzzle">はめこみのみ</option></select></label><label>ヒント <select id="hintMode"><option value="ghost">半透明</option><option value="silhouette">シルエット</option><option value="frame">枠</option></select></label><div id="manage"></div><button id="publish" class="primary">公開用HTML出力</button><p class="note">公開用は設定した共通assetsのJSON・画像を参照します。ローカル素材は公開assetsへ登録してから公開してください。</p></details></section><section id="puzzles"><h2>はめこみステージ</h2><div class="bar adminPuzzle"><input id="stageName" placeholder="ステージ名"><button id="stageSave">現在の配置を登録</button><button id="stageUpdate">上書き</button><button id="stageEdit">配置を編集</button><button id="stageDelete">削除</button><button id="stageExport">ステージJSON保存</button><button id="stageImport">ステージJSON読込</button></div><div class="bar"><select id="stagePick"></select><button id="stagePlay" class="primary">はめこみ開始</button><button id="stageRandom">ランダムステージ</button><button id="stageExit">自由配置に戻る</button></div><p id="stageInfo" class="note"></p></section><div id="status" role="status"></div><div class="layout"><section id="picker"><h2>背景</h2><div class="bar"><select id="bgpick" aria-label="背景選択"></select><button id="randomBg">ランダム背景</button></div><div id="bgtiles" class="tiles"></div><h2>シール</h2><div class="bar"><select id="mode"><option value="choose">キャラ・ポーズを選ぶ</option><option value="random">ランダム配布</option></select><button id="deal">ランダム配布</button></div><div id="choosepanel"><input id="query" placeholder="キャラクター検索" aria-label="キャラクター検索"><div id="chars" class="tiles"></div><div id="poses" class="tiles"></div></div><div id="randompanel" class="hidden"><div id="hand" class="tiles"></div><p class="note">配られたシールを選び、背景をタップ。剥がすと手札に戻ります。</p></div><p id="picknote" class="note">シールを選んで背景をタップ。</p></section><section id="editor"><h2>シール台紙 <span id="count"></span></h2><div class="board"><canvas id="board" width="1000" height="650"></canvas></div><div id="controls"><div class="bar"><button id="undo">↶ 戻す</button><button id="redo">↷ やり直し</button><button id="deselect">選択解除</button><button id="clear" class="danger">全部剥がす</button></div><div id="selected" class="hidden"><strong id="selname"></strong><div class="bar"><label>大きさ <span id="sizeval"></span></label><input id="size" type="range" min="2" max="150" step="1"></div><div class="bar"><label>回転 <span id="rotval"></span></label><input id="rotation" type="range" min="-180" max="180" step="1"></div><div class="bar"><button id="resetRotation">回転を0°に戻す</button><button id="flip">左右反転</button><button id="front">最前面</button><button id="back">最背面</button><button id="remove" class="danger">剥がす</button></div><div id="peel" class="hidden">長押しで剥がすシールを選択しました。<button id="confirmPeel">剥がす</button><button id="cancelPeel">取消</button></div></div><p class="note">タップで貼る／選択、ドラッグで移動、長押しで剥がす操作。2本指で拡大・縮小、ひねって回転。透明部分は選択判定から除外します。</p></div></section></div><section id="outputs"><h2>作品の保存</h2><div class="bar"><button id="png" class="primary">PNG保存</button><button id="print">印刷</button><button id="savejson">作品JSON保存</button><button id="openjson">作品JSON読み込み</button></div><p class="note">作品JSONは素材IDを保存します。別端末には同じ素材が必要です。</p></section></main><script>
 const PUBLIC=/*PUBLIC_CONFIG*/null/*END_PUBLIC*/;
-const $=id=>document.getElementById(id);
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const uid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
-const status=t=>$('status').textContent=t||'';
-const board=$('board'),ctx=board.getContext('2d');
-let characters=[],assets=[],backgrounds=[],poses=[],images=new Map();
-let bgId='',selectedChar='',pendingAssetId='';
-let items=[],selectedId='';
-let templates=[];
-let mode='choose';
-let playTemplate=null; // {id,name,bg,slots:[...]}
-let hand=[]; // {id,asset,used,slotId}
-let drag=null;
-const storeKey=PUBLIC?'marine_sticker_player_v2':'marine_sticker_master_v2';
+const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2),copy=v=>JSON.parse(JSON.stringify(v));
+const board=$('board'),ctx=board.getContext('2d');let assets=[],chars=[],images=new Map(),urls=[],bg=null,items=[],hand=[],pending=null,selected=null,character=null,history=[],future=[],gesture=null,db,source='none',excluded=new Set(),saveTimer,loading=false,stages=[],activeStage=null,freeScene=null;const status=t=>$('status').textContent=t;const rules=()=>({bgmode:$('bgmode').value,stickmode:$('stickmode').value,pack:clamp(+$('pack').value||10,1,100),limit:clamp(+$('limit').value||100,1,200),initial:clamp(+$('initial').value||18,2,100),applyscale:$('applyscale').checked,dup:$('dup').checked,showPose:$('showPose').checked,rotatePolicy:$('rotatePolicy').value,flipPolicy:$('flipPolicy').value,publicMode:$('publicMode').value,hintMode:$('hintMode').value});
+function setRules(r={}){for(const k of ['bgmode','stickmode','pack','limit','initial','rotatePolicy','flipPolicy','publicMode','hintMode'])if(r[k]!=null)$(k).value=r[k];for(const k of ['applyscale','dup','showPose'])if(r[k]!=null)$(k).checked=r[k]}
+function req(r){return new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}function openDB(name,create=false){return new Promise((ok,no)=>{let r=indexedDB.open(name);r.onupgradeneeded=()=>{if(create)r.result.createObjectStore('data');else{r.transaction.abort();no(Error('共通ASSETSの保存データがありません'))}};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+function snap(){return {bg,items:copy(items),hand:copy(hand),stageId:activeStage?.id||null}}function checkpoint(){history.push(snap());if(history.length>60)history.shift();future=[];updateButtons()}function restoreSnap(s){activeStage=stages.find(t=>t.id===s.stageId)||null;bg=s.bg;items=s.items;hand=s.hand||[];selected=null;pending=null;renderAll();draw();scheduleSave()}function updateButtons(){$('undo').disabled=!history.length;$('redo').disabled=!future.length}function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{try{if(db)await req(db.transaction('data','readwrite').objectStore('data').put({scene:snap(),rules:rules(),excluded:[...excluded],mode:$('mode').value,manifest:$('manifest').value,stages:PUBLIC?undefined:stages,freeScene},'state'))}catch(e){status('自動保存失敗：'+e.message)}},200)}
+function filePick(accept,multiple=false){return new Promise(ok=>{let i=document.createElement('input');i.type='file';i.accept=accept;i.multiple=multiple;i.onchange=()=>ok([...i.files]);i.oncancel=()=>ok([]);i.click()})}function get(id){return assets.find(a=>a.id===id)}function eligible(a){return a.enabled!==false&&!excluded.has(a.id)&&(!a.parent||!excluded.has(a.parent))}function poses(){return assets.filter(a=>a.kind==='pose'&&eligible(a))}function backgrounds(){return assets.filter(a=>a.kind==='background'&&eligible(a))}function objectURL(b){let u=URL.createObjectURL(b);urls.push(u);return u}function img(a){if(!a)return Promise.reject(Error('素材がありません'));if(!images.has(a.id)){images.set(a.id,new Promise((ok,no)=>{let im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(Error('画像読込失敗：'+(PUBLIC?'シール・背景':a.name)));im.src=a.url}))}return images.get(a.id)}
+let masks=new Map();async function mask(a){if(masks.has(a.id))return masks.get(a.id);let im=await img(a),c=document.createElement('canvas'),s=Math.min(1,256/Math.max(im.width,im.height));c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));let x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,c.width,c.height);let data=x.getImageData(0,0,c.width,c.height).data,m={w:c.width,h:c.height,data,im};masks.set(a.id,m);return m}
+async function loadData(meta,loader,kind){let cc=meta.characters||meta.chars;if(!Array.isArray(cc)||!Array.isArray(meta.assets))throw Error('ASSETS形式が違います');let cs=cc.filter(c=>c.enabled!==false&&(c.games||[]).includes('STICKER')),ids=new Set(cs.map(c=>c.id));let aa=meta.assets.filter(a=>a.enabled!==false&&['pose','background','foreground'].includes(a.kind)&&(a.kind!=='pose'||ids.has(a.parent))&&(a.games===null?(cc.find(c=>c.id===a.parent)?.games||[]):a.games||[]).includes('STICKER'));let loaded=[],missing=[];for(let a of aa){try{let b=await loader(a);if(!b)throw Error('欠損');loaded.push({...a,url:typeof b==='string'?b:objectURL(b),blob:typeof b==='string'?null:b})}catch(e){missing.push(a.name)}}if(!loaded.length)throw Error('STICKER用の素材がありません。ASSETSの使用先を確認してください。');assets=loaded;chars=cs;source=kind;images.clear();masks.clear();if(db&&kind!=='web'&&!PUBLIC)await req(db.transaction('data','readwrite').objectStore('data').put({assets:assets.map(({url,...a})=>a),chars,source},'library'));renderAll();await draw();status(`${chars.length}キャラ / ${poses().length}ポーズ / ${backgrounds().length}背景を読み込みました。`+(missing.length?' 欠損：'+missing.join('、'):''));scheduleSave()}
+async function sync(){let d=await openDB('marine-assets-master-v1');try{let meta=await req(d.transaction('meta').objectStore('meta').get('state'));await loadData(meta,async a=>{let b=await req(d.transaction('blobs').objectStore('blobs').get(a.id+':web'));return b||await req(d.transaction('blobs').objectStore('blobs').get(a.id+':original'))},'common')}finally{d.close()}}
+function manifestBase(path){let u=new URL(path,location.href);let i=u.pathname.lastIndexOf('/data/');return i>=0?new URL(u.pathname.slice(0,i+1),u.origin):new URL('./',u)}async function webLoad(){let path=$('manifest').value.trim(),r=await fetch(path);if(!r.ok)throw Error('素材JSONが見つかりません：'+path);let meta=await r.json(),base=manifestBase(path);await loadData(meta,a=>a.path?new URL(a.path,base).href:null,'web')}
+async function zipLoad(){let [f]=await filePick('.zip');if(!f)return;let m=await unzip(f),j=m.get('data/games/STICKER.json')||m.get('data/marine-assets.json');if(!j)throw Error('ASSETS公開ZIPを選択してください');await loadData(JSON.parse(await j.text()),a=>m.get(a.path),'zip')}
+async function local(kind){let ff=await filePick('image/*',true);if(!ff.length)return;if(kind==='pose'){let name=prompt('キャラクター名（同じ名前なら既存キャラへ追加）',ff[0].name.replace(/\.[^.]+$/,''));if(!name)return;let c=chars.find(x=>x.name===name);if(!c){c={id:uid(),name,scale:100,games:['STICKER']};chars.push(c)}for(let f of ff)assets.push({id:uid(),parent:c.id,kind,name:f.name,url:objectURL(f),blob:f,scale:100,flip:true,rotate:true,games:['STICKER']})}else for(let f of ff)assets.push({id:uid(),kind,name:f.name,url:objectURL(f),blob:f,games:['STICKER']});source='local';await persistLibrary();renderAll();draw()}
+async function persistLibrary(){if(db)await req(db.transaction('data','readwrite').objectStore('data').put({assets:assets.map(a=>({...a,url:a.blob?null:a.url})),chars,source},'library'))}
+async function searchLoad(){let [f]=await filePick('.json');if(!f)return;let j=JSON.parse(await f.text()),cc=j.characters||j.chars,fields=j.fields||j.backgrounds;if(!Array.isArray(cc)||!Array.isArray(fields))throw Error('SEARCH公開JSONの characters / fields が見つかりません');let aa=[];chars=cc.map(c=>({...c,games:['STICKER'],scale:(c.size||1)*100}));for(let c of cc)for(let p of c.poses||[])if(p.path)aa.push({...p,parent:c.id,kind:'pose',games:['STICKER'],scale:(p.poseScale||1)*100,url:new URL(p.path,location.href).href});for(let f of fields)if(f.path)aa.push({...f,kind:'background',games:['STICKER'],url:new URL(f.path,location.href).href});if(!aa.length)throw Error('画像パスがありません');assets=aa;source='search';images.clear();masks.clear();await persistLibrary();renderAll();draw()}
+function charName(a){return chars.find(c=>c.id===a?.parent)?.name||'シール'}
+function poseLabel(a){return !PUBLIC||rules().showPose?a?.name||'シール':charName(a)}
+function poseCaption(a){return !PUBLIC||rules().showPose?a.name:''}
+function permitted(a,type){let policy=rules()[type+'Policy'];return policy==='free'||(policy==='asset'&&a?.[type]!==false)}
+function tile(a,active,fn,caption=a.name){let b=document.createElement('button');b.className='tile'+(active?' on':'');let i=document.createElement('img');i.loading='lazy';i.src=a.url;i.alt=caption||charName(a);b.setAttribute("aria-label",caption||charName(a)+"のシール");b.append(i,document.createTextNode(caption));b.onclick=fn;return b}function chooseBg(id){if(activeStage||bg===id)return;checkpoint();bg=id;selected=null;draw();renderAll();scheduleSave()}function pick(a,token=null){pending={asset:a.id,token};selected=null;renderAll();draw();$('picknote').textContent=poseLabel(a)+' を選択中。台紙をタップして貼ります。'}function renderAll(){let bs=backgrounds();if(!bg&&bs.length)bg=bs[0].id;$('bgpick').replaceChildren(...bs.map(a=>new Option(a.name,a.id)));$('bgpick').value=bg||'';$('bgtiles').replaceChildren(...bs.map(a=>tile(a,a.id===bg,()=>chooseBg(a.id))));let ps=poses(),cs=chars.filter(c=>ps.some(a=>a.parent===c.id)&&c.name.toLowerCase().includes($('query').value.toLowerCase()));if(!cs.some(c=>c.id===character))character=cs[0]?.id;$('chars').replaceChildren(...cs.map(c=>{let a=ps.find(a=>a.id===c.representative)||ps.find(a=>a.parent===c.id);return tile(a,c.id===character,()=>{character=c.id;renderAll()},c.name)}));$('poses').replaceChildren(...ps.filter(a=>a.parent===character).map(a=>tile(a,pending?.asset===a.id,()=>pick(a),poseCaption(a))));$('hand').replaceChildren(...hand.filter(h=>!h.used&&get(h.asset)).map(h=>tile(get(h.asset),pending?.token===h.id,()=>pick(get(h.asset),h.id),poseCaption(get(h.asset)))));let mode=activeStage?'random':$('mode').value;$('choosepanel').classList.toggle('hidden',mode!=='choose');$('randompanel').classList.toggle('hidden',mode!=='random');$('deal').disabled=mode!=='random';$('count').textContent=`(${items.length}/${rules().limit})`;updateControls();updateButtons();if(!PUBLIC)renderManage();renderStages()}
+function renderManage(){let root=$('manage');if(root.dataset.key===assets.map(a=>a.id).join(',')+'|'+[...excluded].join(','))return;root.dataset.key=assets.map(a=>a.id).join(',')+'|'+[...excluded].join(',');root.replaceChildren();let d=document.createElement('details');let s=document.createElement('summary');s.textContent='公開対象素材を選択';d.append(s);for(let a of assets.filter(a=>a.kind==='background'||a.kind==='pose')){let l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=!excluded.has(a.id);i.onchange=()=>{i.checked?excluded.delete(a.id):excluded.add(a.id);root.dataset.key=assets.map(a=>a.id).join(',')+'|'+[...excluded].join(',');renderAll();scheduleSave()};l.append(i,document.createTextNode(a.name));d.append(l,document.createTextNode('　'))}root.append(d)}
+function deal(){if(activeStage)return;let ps=poses();if(!ps.length)throw Error('シールがありません');checkpoint();let pool=[...ps],r=rules();hand=hand.filter(h=>h.used);for(let i=0;i<r.pack&&pool.length;i++){let ci=[...new Set(pool.map(a=>a.parent))],c=ci[Math.floor(Math.random()*ci.length)],p=pool.filter(a=>a.parent===c),a=p[Math.floor(Math.random()*p.length)];hand.push({id:uid(),asset:a.id,used:false});if(!r.dup)pool=pool.filter(x=>x.id!==a.id&&!items.some(y=>y.asset===x.id))}pending=null;renderAll();scheduleSave()}
+let drawVersion=0;async function draw(clean=false){let v=++drawVersion,b=get(bg),bi=null;try{if(b)bi=await img(b)}catch(e){status(e.message)}let w=bi?Math.min(2400,bi.width):1000,h=bi?Math.round(w*bi.height/bi.width):650;if(h>2400){w=Math.round(w*2400/h);h=2400}let shown=activeStage?activeStage.slots.map(s=>items.find(x=>x.slot===s.slot)||(!clean?{...s,ghost:true}:null)).filter(Boolean):items;let ready=await Promise.all(shown.map(async x=>{try{return [x,await mask(get(x.asset))]}catch(e){return [x,null]}}));if(v!==drawVersion)return;board.width=w;board.height=h;ctx.fillStyle='#d9edf4';ctx.fillRect(0,0,w,h);if(bi)ctx.drawImage(bi,0,0,w,h);for(let [x,m] of ready){if(!m)continue;let ww=x.size/100*Math.min(w,h),hh=ww*m.im.height/m.im.width;ctx.save();ctx.translate(x.x*w,x.y*h);ctx.rotate(x.angle*Math.PI/180);ctx.scale(x.flip?-1:1,1);if(x.ghost){let hint=rules().hintMode;if(hint==='ghost'){ctx.globalAlpha=.25;ctx.drawImage(m.im,-ww/2,-hh/2,ww,hh)}else if(hint==='silhouette'){let c=document.createElement('canvas');c.width=m.w;c.height=m.h;let g=c.getContext('2d');g.drawImage(m.im,0,0,m.w,m.h);g.globalCompositeOperation='source-in';g.fillStyle='#31566b';g.fillRect(0,0,m.w,m.h);ctx.globalAlpha=.65;ctx.drawImage(c,-ww/2,-hh/2,ww,hh)}else{ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(3,w/300);ctx.setLineDash([8,5]);ctx.strokeRect(-ww/2,-hh/2,ww,hh)}}else ctx.drawImage(m.im,-ww/2,-hh/2,ww,hh);if(!clean&&selected===x.id){ctx.strokeStyle='#00a3c7';ctx.lineWidth=Math.max(2,w/350);ctx.setLineDash([8,5]);ctx.strokeRect(-ww/2,-hh/2,ww,hh)}ctx.restore()}}
+function coords(e){let r=board.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height}}function hit(q){for(let x of [...items].reverse()){let m=masks.get(x.asset);if(!m)continue;let dx=(q.x-x.x)*board.width,dy=(q.y-x.y)*board.height,rad=x.angle*Math.PI/180,ww=x.size/100*Math.min(board.width,board.height),hh=ww*m.im.height/m.im.width;let u=((dx*Math.cos(rad)+dy*Math.sin(rad))*(x.flip?-1:1))/ww+.5,v=(-dx*Math.sin(rad)+dy*Math.cos(rad))/hh+.5;if(u>=0&&u<1&&v>=0&&v<1&&m.data[(Math.floor(v*m.h)*m.w+Math.floor(u*m.w))*4+3]>20)return x}return null}
+function current(){return items.find(x=>x.id===selected)}function updateControls(){let x=current();$('selected').classList.toggle('hidden',!x);if(!x)return;let a=get(x.asset);$('selname').textContent=a?poseLabel(a):'素材欠損';$('size').disabled=!!activeStage;$('front').disabled=!!activeStage;$('back').disabled=!!activeStage;$('size').value=x.size;$('sizeval').textContent=Math.round(x.size)+'%';$('rotation').value=x.angle;$('rotval').textContent=Math.round(x.angle)+'°';$('flip').disabled=!!activeStage||!permitted(a,'flip');$('rotation').disabled=!!activeStage||!permitted(a,'rotate');$('resetRotation').disabled=!!activeStage||!permitted(a,'rotate')}function select(x){selected=x?.id||null;pending=null;$('peel').classList.add('hidden');updateControls();draw()}
+function place(q){if(activeStage)return puzzlePlace(q);let p=pending,a=get(p?.asset);if(!a||!bg)return;if(items.length>=rules().limit)return status('最大配置数に達しました');if(!rules().dup&&items.some(x=>x.asset===a.id))return status('同じポーズは1枚までです');let token=hand.find(h=>h.id===p.token);if(p.token&&(!token||token.used))return;checkpoint();let c=chars.find(c=>c.id===a.parent),size=rules().initial*(rules().applyscale?((c?.scale||100)/100)*((a.scale||100)/100):1);let x={id:uid(),asset:a.id,token:p.token,x:clamp(q.x,0,1),y:clamp(q.y,0,1),size:clamp(size,2,150),angle:0,flip:false};items.push(x);if(token)token.used=true;pending=null;selected=x.id;renderAll();draw();scheduleSave()}
+function remove(){let x=current();if(!x)return;checkpoint();items=items.filter(y=>y.id!==x.id);let h=hand.find(h=>h.id===x.token);if(h)h.used=false;selected=null;$('peel').classList.add('hidden');renderAll();draw();scheduleSave()}
+const pointers=new Map();
+function pair(){let [a,b]=[...pointers.values()];let rect=board.getBoundingClientRect();return {dist:Math.max(1,Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY)),angle:Math.atan2(b.clientY-a.clientY,b.clientX-a.clientX),x:((a.clientX+b.clientX)/2-rect.left)/rect.width,y:((a.clientY+b.clientY)/2-rect.top)/rect.height}}
+function markMoved(g){if(!g.moved){g.moved=true;clearTimeout(g.timer);if(g.x)checkpoint()}}
+const normAngle=a=>((a+180)%360+360)%360-180;
+board.addEventListener('contextmenu',e=>e.preventDefault());
+board.addEventListener('pointerdown',e=>{if(e.button>0||pointers.size>=2)return;e.preventDefault();pointers.set(e.pointerId,e);board.setPointerCapture(e.pointerId);
+ if(gesture){let g=gesture;clearTimeout(g.timer);if(!g.x&&!pending){g.x=current()||hit(coords(e));if(g.x)select(g.x)}markMoved(g);g.long=false;$('peel').classList.add('hidden');if(g.x){let p=pair();g.pinch={...p,size:g.x.size,rotation:g.x.angle,sx:g.x.x,sy:g.x.y}}return}
+ let q=coords(e),x=pending?null:hit(q);gesture={id:e.pointerId,q,x,px:e.clientX,py:e.clientY,moved:false,long:false};if(x){select(x);gesture.offset={x:q.x-x.x,y:q.y-x.y};let g=gesture;g.timer=setTimeout(()=>{if(gesture===g&&!g.moved&&pointers.size===1){g.long=true;$('peel').classList.remove('hidden');navigator.vibrate?.(30)}},550)}});
+board.addEventListener('pointermove',e=>{let g=gesture;if(!g||!pointers.has(e.pointerId))return;pointers.set(e.pointerId,e);if(g.long)return;
+ if(activeStage)return;if(g.pinch&&pointers.size===2&&g.x){let p=pair(),o=g.pinch;g.x.size=clamp(o.size*p.dist/o.dist,2,150);if(permitted(get(g.x.asset),'rotate'))g.x.angle=normAngle(o.rotation+(p.angle-o.angle)*180/Math.PI);g.x.x=clamp(o.sx+p.x-o.x,0,1);g.x.y=clamp(o.sy+p.y-o.y,0,1);updateControls();draw();return}
+ if(g.id!==e.pointerId||g.blockSingle)return;if(Math.hypot(e.clientX-g.px,e.clientY-g.py)>7)markMoved(g);if(g.moved&&g.x&&g.offset){let q=coords(e);g.x.x=clamp(q.x-g.offset.x,0,1);g.x.y=clamp(q.y-g.offset.y,0,1);draw()}});
+function endGesture(e,cancel=false){let g=gesture;if(!g||!pointers.has(e.pointerId))return;pointers.delete(e.pointerId);clearTimeout(g.timer);if(pointers.size){g.pinch=null;g.blockSingle=true;return}gesture=null;if(!cancel&&!g.moved&&!g.long&&!g.x){if(pending)place(coords(e));else select(null)}if(g.moved)scheduleSave()}
+board.addEventListener('pointerup',e=>endGesture(e));board.addEventListener('pointercancel',e=>endGesture(e,true));board.addEventListener('lostpointercapture',e=>endGesture(e,true));
+for(let id of ['size','rotation']){let el=$(id),started=false;el.addEventListener('input',()=>{let x=current();if(activeStage||!x||(id==='rotation'&&!permitted(get(x.asset),'rotate')))return;if(!started){checkpoint();started=true}x[id==='size'?'size':'angle']=+el.value;updateControls();draw();scheduleSave()});el.addEventListener('change',()=>started=false)}function edit(fn){if(activeStage)return;let x=current();if(!x)return;checkpoint();fn(x);renderAll();draw();scheduleSave()}
+function action(id,fn){$(id).onclick=async()=>{try{await fn()}catch(e){status(e.message||String(e))}}}action('sync',sync);action('zipin',zipLoad);action('loadweb',webLoad);action('localbg',()=>local('background'));action('localpose',()=>local('pose'));action('searchin',searchLoad);action('randomBg',()=>{let a=backgrounds();if(a.length)chooseBg(a[Math.floor(Math.random()*a.length)].id)});$('bgpick').onchange=()=>chooseBg($('bgpick').value);$('query').oninput=renderAll;$('mode').onchange=()=>{pending=null;renderAll();scheduleSave()};action('deal',deal);action('remove',remove);action('confirmPeel',remove);action('cancelPeel',()=>$('peel').classList.add('hidden'));action('deselect',()=>select(null));action('flip',()=>{if(current()&&permitted(get(current().asset),'flip'))edit(x=>x.flip=!x.flip)});action('resetRotation',()=>{if(current()&&permitted(get(current().asset),'rotate'))edit(x=>x.angle=0)});action('front',()=>edit(x=>{items=items.filter(y=>y!==x);items.push(x)}));action('back',()=>edit(x=>{items=items.filter(y=>y!==x);items.unshift(x)}));action('clear',()=>{if(items.length&&confirm('全部剥がしますか？')){checkpoint();items=[];hand.forEach(h=>h.used=false);selected=null;renderAll();draw();scheduleSave()}});action('undo',()=>{if(history.length){future.push(snap());restoreSnap(history.pop())}});action('redo',()=>{if(future.length){history.push(snap());restoreSnap(future.pop())}});
+for(let k of Object.keys(rules()))$(k).onchange=()=>{renderAll();scheduleSave()};action('png',async()=>{await draw(true);let b=await new Promise(ok=>board.toBlob(ok,'image/png'));if(!b)throw Error('画像出力失敗');download(b,'MARINE_STICKER.png');draw()});action('print',async()=>{await draw(true);window.print();draw()});action('savejson',()=>download(json({schema:1,type:'MARINE_STICKER',...snap()}),'MARINE_STICKER.json'));action('openjson',async()=>{let [f]=await filePick('.json');if(!f)return;let s=JSON.parse(await f.text());if(s.type!=='MARINE_STICKER'||s.schema!==1||!Array.isArray(s.items)||!get(s.bg)||s.items.length>200||s.items.some(x=>!get(x.asset)||![x.x,x.y,x.size,x.angle].every(Number.isFinite)))throw Error('作品形式または参照素材が一致しません');checkpoint();restoreSnap(s)});
+action('publish',()=>{if(rules().publicMode!=='free'&&stages.some(t=>!validStage(t)))throw Error('公開対象外・欠損素材を含むステージがあります');if(rules().publicMode==='puzzle'&&!stages.length)throw Error('ステージを登録してください');let config={rules:rules(),excluded:[...excluded],manifest:$('manifest').value,stages:rules().publicMode==='free'?[]:stages};let root=document.documentElement.cloneNode(true);for(let id of ['manage','chars','poses','hand','bgtiles','bgpick','selname','status','count','stagePick','stageInfo'])root.querySelector('#'+id).replaceChildren();root.querySelector('#picknote').textContent='シールを選んで背景をタップ。';root.querySelector('#query').value='';root.querySelector('#query').removeAttribute('value');root.querySelector('#setup').classList.add('hidden');let html='<!doctype html>'+root.outerHTML;html=html.replace(/const PUBLIC=\/\*PUBLIC_CONFIG\*\/[^]*?\/\*END_PUBLIC\*\//,'const PUBLIC=/*PUBLIC_CONFIG*/'+JSON.stringify(config).replace(/</g,'\\u003c')+'/*END_PUBLIC*/');download(new Blob([html],{type:'text/html'}),'marine_sticker.html')});
+async function init(){try{db=await openDB(PUBLIC?'marine-sticker-player-v1':'marine-sticker-master-v1',true);let store=db.transaction('data').objectStore('data'),p1=req(store.get('state')),p2=req(store.get('library')),s=await p1,l=await p2;if(s){stages=s.stages||[];freeScene=s.freeScene||null;setRules(s.rules);excluded=new Set(s.excluded||[]);$('mode').value=s.mode||'choose';$('manifest').value=s.manifest||$('manifest').value;bg=s.scene?.bg;items=s.scene?.items||[];hand=s.scene?.hand||[]}if(PUBLIC){stages=PUBLIC.stages||[];$('setup').classList.add('hidden');$('title').textContent='MARINE STICKER';document.title='MARINE STICKER';setRules(PUBLIC.rules);excluded=new Set(PUBLIC.excluded);$('manifest').value=PUBLIC.manifest;await webLoad();if(PUBLIC.rules.stickmode!=='both'){$('mode').value=PUBLIC.rules.stickmode;$('mode').disabled=true}if(!s&&PUBLIC.rules.bgmode==='random')$('randomBg').click();if($('mode').value==='random'&&!hand.length)deal()}else if(l){assets=l.assets.map(a=>({...a,url:a.blob?objectURL(a.blob):a.url}));chars=l.chars;source=l.source}else if(s&&s.manifest){try{await webLoad()}catch(e){status(e.message)}}activeStage=stages.find(t=>t.id===s?.scene?.stageId)||null;if(activeStage&&!validStage(activeStage)){activeStage=null;items=[];hand=[]}if(PUBLIC&&rules().publicMode==='puzzle'&&!activeStage&&stages.length)startStage(stages[0].id);renderAll();await draw()}catch(e){status('初期化：'+e.message);renderAll();draw()}}
+const enc=new TextEncoder(),dec=new TextDecoder();const crcTable=Uint32Array.from({length:256},(_,i)=>{let c=i;for(let j=0;j<8;j++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0});function crc32(b){let c=0xffffffff;for(let v of b)c=crcTable[(c^v)&255]^(c>>>8);return(c^0xffffffff)>>>0}function hdr(n){let b=new Uint8Array(n),v=new DataView(b.buffer);return {b,u16:(o,x)=>v.setUint16(o,x,true),u32:(o,x)=>v.setUint32(o,x,true)}}const json=o=>new Blob([JSON.stringify(o,null,2)],{type:'application/json'});async function zip(entries){if(entries.size>65535)throw Error('ZIPのファイル数上限');let parts=[],central=[],offset=0,cs=0;for(let [path,blob] of entries){let name=enc.encode(path),data=new Uint8Array(await blob.arrayBuffer()),crc=crc32(data),h=hdr(30);h.u32(0,0x04034b50);h.u16(4,20);h.u16(6,0x800);h.u32(14,crc);h.u32(18,data.length);h.u32(22,data.length);h.u16(26,name.length);parts.push(h.b,name,blob);let c=hdr(46);c.u32(0,0x02014b50);c.u16(4,20);c.u16(6,20);c.u16(8,0x800);c.u32(16,crc);c.u32(20,data.length);c.u32(24,data.length);c.u16(28,name.length);c.u32(42,offset);central.push(c.b,name);cs+=46+name.length;offset+=30+name.length+data.length;if(offset+cs>0xffffffff)throw Error('ZIP容量上限');}let e=hdr(22);e.u32(0,0x06054b50);e.u16(8,entries.size);e.u16(10,entries.size);e.u32(12,cs);e.u32(16,offset);return new Blob([...parts,...central,e.b],{type:'application/zip'})}
+async function unzip(file){let b=new Uint8Array(await file.arrayBuffer()),v=new DataView(b.buffer),m=new Map(),p=0;while(p+30<=b.length&&v.getUint32(p,true)===0x04034b50){let flags=v.getUint16(p+6,true),method=v.getUint16(p+8,true),crc=v.getUint32(p+14,true),n=v.getUint32(p+18,true),nl=v.getUint16(p+26,true),xl=v.getUint16(p+28,true);if(method!==0||flags&8)throw Error('このマスターの非圧縮ZIPを指定してください');let path=dec.decode(b.subarray(p+30,p+30+nl)),start=p+30+nl+xl,end=start+n;if(end>b.length||m.has(path)||crc32(b.subarray(start,end))!==crc)throw Error('ZIP破損または重複');m.set(path,new Blob([b.subarray(start,end)]));p=end}if(!m.size||p+4>b.length||v.getUint32(p,true)!==0x02014b50)throw Error('ZIPが不正です');return m}function download(b,name){let u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
 
-function saveState(){
-  localStorage.setItem(storeKey, JSON.stringify({bgId,items,templates,mode,playTemplateId:playTemplate?.id||'',hand,manifest:$('manifest').value,rules:getRules()}));
-}
-function loadState(){
-  try{return JSON.parse(localStorage.getItem(storeKey)||'null')}catch{return null}
-}
-function getRules(){return {publicMode:$('publicMode').value,initialSize:+$('initialSize').value||18,showPose:$('showPose').checked,guideGhost:$('guideGhost').checked}}
-function setRules(r={}){if(r.publicMode) $('publicMode').value=r.publicMode; if(r.initialSize!=null) $('initialSize').value=r.initialSize; $('showPose').checked=!!r.showPose; $('guideGhost').checked=r.guideGhost!==false}
-function copy(v){return JSON.parse(JSON.stringify(v))}
-function download(blob,name){const u=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=u; a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(u),10000)}
-
-function assetById(id){return assets.find(a=>a.id===id)}
-function charById(id){return characters.find(c=>c.id===id)}
-function poseCaption(a){if(!a) return ''; const c=charById(a.parent); return getRules().showPose ? ((c?.name||'')+(a.name?` / ${a.name}`:'')) : (c?.name||a.name||'シール')}
-function currentItem(){return items.find(x=>x.id===selectedId)}
-
-async function loadManifestData(url){
-  const res=await fetch(url,{cache:'no-store'}); if(!res.ok) throw new Error('素材JSONを取得できません');
-  const meta=await res.json();
-  const chars=meta.characters||meta.chars||[];
-  const aa=meta.assets||[];
-  characters=chars.filter(c=>c.enabled!==false && ((c.games||[]).includes('STICKER') || !(c.games||[]).length));
-  const charIds=new Set(characters.map(c=>c.id));
-  assets=aa.filter(a=>a.enabled!==false && (a.kind==='background' || (a.kind==='pose' && charIds.has(a.parent)))).map(a=>{
-    const url2=a.url || a.path || a.src || '';
-    return {...a,url:new URL(url2,url).href};
-  });
-  backgrounds=assets.filter(a=>a.kind==='background');
-  poses=assets.filter(a=>a.kind==='pose');
-  selectedChar=characters[0]?.id||'';
-  if(!bgId && backgrounds[0]) bgId=backgrounds[0].id;
-  images.clear();
-  await Promise.all(assets.slice(0,12).map(a=>ensureImage(a.id).catch(()=>null)));
-}
-function ensureImage(id){
-  if(images.has(id)) return images.get(id);
-  const a=assetById(id); if(!a) return Promise.reject(new Error('素材がありません'));
-  const p=new Promise((ok,no)=>{const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>no(new Error('画像読込失敗')); im.src=a.url;});
-  images.set(id,p); return p;
-}
-
-function renderTemplates(){
-  $('templatePick').replaceChildren(...templates.map(t=>new Option(`${t.name} (${t.items.length}枚)`,t.id)));
-  $('templateCount').textContent=`${templates.length}件`;
-}
-function renderBackgrounds(){
-  $('bgSelect').replaceChildren(...backgrounds.map(b=>new Option(b.name||'背景',b.id)));
-  $('bgSelect').value=bgId;
-  $('bgTiles').replaceChildren(...backgrounds.map(b=>tileButton(b,b.id===bgId,()=>{bgId=b.id; draw(); renderBackgrounds(); saveState();},b.name||'背景')));
-}
-function renderCharacters(){
-  const q=$('charQuery').value.trim().toLowerCase();
-  const availChars=characters.filter(c=>poses.some(p=>p.parent===c.id) && c.name.toLowerCase().includes(q));
-  if(!availChars.some(c=>c.id===selectedChar)) selectedChar=availChars[0]?.id||'';
-  $('charTiles').replaceChildren(...availChars.map(c=>{
-    const rep=poses.find(p=>p.id===c.representative) || poses.find(p=>p.parent===c.id);
-    return tileButton(rep,c.id===selectedChar,()=>{selectedChar=c.id; renderCharacters();},c.name);
-  }));
-  const list=poses.filter(p=>p.parent===selectedChar);
-  $('poseTiles').replaceChildren(...list.map(p=>tileButton(p,p.id===pendingAssetId,()=>{pendingAssetId=p.id; draw(); renderPickerPanels();},poseCaption(p))));
-}
-function renderHand(){
-  $('handTiles').replaceChildren(...hand.filter(h=>!h.used).map(h=>tileButton(assetById(h.asset),h.asset===pendingAssetId,()=>{pendingAssetId=h.asset; draw(); renderPickerPanels();},poseCaption(assetById(h.asset)))));
-}
-function renderPickerPanels(){
-  mode=$('mode').value;
-  const templateOn=(mode==='template');
-  $('choosePanel').classList.toggle('hidden',templateOn);
-  $('templatePanel').classList.toggle('hidden',!templateOn);
-  $('pickNote').textContent=templateOn ? (playTemplate ? `${playTemplate.name} のはめこみ中。シールを選んで見本の近くをタップしてください。` : 'テンプレを選び、「はめこみ開始」を押してください。') : (pendingAssetId ? `${poseCaption(assetById(pendingAssetId))} を選択中。台紙をタップして貼ります。` : 'シールを選んで背景をタップすると貼れます。');
-}
-function renderSelected(){
-  const x=currentItem();
-  $('selectedBox').classList.toggle('hidden',!x);
-  if(!x) return;
-  const a=assetById(x.asset);
-  $('selectedName').textContent=poseCaption(a);
-  $('sizeRange').value=x.size; $('sizeLabel').textContent=`${Math.round(x.size)}%`;
-  $('angleRange').value=x.angle; $('angleLabel').textContent=`${Math.round(x.angle)}°`;
-}
-function renderAll(){renderTemplates(); renderBackgrounds(); renderCharacters(); renderHand(); renderPickerPanels(); renderSelected(); $('count').textContent=playTemplate?`${items.length}/${playTemplate.slots.length}`:`${items.length}`}
-
-function tileButton(asset,on,fn,caption){
-  const btn=document.createElement('button'); btn.className='tile'+(on?' on':''); btn.onclick=fn;
-  const img=document.createElement('img'); img.alt=caption||''; img.src=asset?.url||'';
-  const cap=document.createElement('div'); cap.className='cap'; cap.textContent=caption||'';
-  btn.append(img,cap); return btn;
-}
-
-async function draw(clean=false){
-  const bg=assetById(bgId);
-  let w=1200,h=780;
-  if(bg){ try{const im=await ensureImage(bg.id); w=Math.min(2000,im.width); h=Math.round(im.height*(w/im.width)); board.width=w; board.height=h; ctx.clearRect(0,0,w,h); ctx.drawImage(im,0,0,w,h);}catch{ctx.fillStyle='#d7edf3';ctx.fillRect(0,0,w,h)} } else {board.width=w;board.height=h;ctx.fillStyle='#d7edf3';ctx.fillRect(0,0,w,h)}
-  if(playTemplate){
-    for(const slot of playTemplate.slots){
-      if(items.some(it=>it.slotId===slot.slotId)) continue;
-      const a=assetById(slot.asset); if(!a) continue;
-      try{const im=await ensureImage(a.id); const ww=slot.size/100*Math.min(board.width,board.height), hh=ww*im.height/im.width; ctx.save(); ctx.translate(slot.x*board.width,slot.y*board.height); ctx.rotate(slot.angle*Math.PI/180); ctx.scale(slot.flip?-1:1,1); if(getRules().guideGhost){ctx.globalAlpha=.18; ctx.drawImage(im,-ww/2,-hh/2,ww,hh);} ctx.globalAlpha=1; ctx.setLineDash([8,5]); ctx.strokeStyle='rgba(0,163,199,.7)'; ctx.lineWidth=Math.max(2,board.width/400); ctx.strokeRect(-ww/2,-hh/2,ww,hh); ctx.restore()}catch{}
-    }
-  }
-  for(const item of items){
-    const a=assetById(item.asset); if(!a) continue;
-    try{const im=await ensureImage(a.id); const ww=item.size/100*Math.min(board.width,board.height), hh=ww*im.height/im.width; ctx.save(); ctx.translate(item.x*board.width,item.y*board.height); ctx.rotate(item.angle*Math.PI/180); ctx.scale(item.flip?-1:1,1); ctx.drawImage(im,-ww/2,-hh/2,ww,hh); if(!clean && item.id===selectedId){ctx.setLineDash([8,5]); ctx.strokeStyle='#00a3c7'; ctx.lineWidth=Math.max(2,board.width/400); ctx.strokeRect(-ww/2,-hh/2,ww,hh);} ctx.restore();}catch{}
-  }
-  if(playTemplate && items.length===playTemplate.slots.length && !clean){ctx.fillStyle='rgba(22,77,101,.88)'; ctx.fillRect(0,board.height-56,board.width,56); ctx.fillStyle='#fff'; ctx.font=`${Math.max(18,board.width/38)}px system-ui,sans-serif`; ctx.textAlign='center'; ctx.fillText('完成！',board.width/2,board.height-20)}
-}
-function canvasPos(e){const r=board.getBoundingClientRect(); return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height}}
-function hitItem(q){ for(let i=items.length-1;i>=0;i--){const it=items[i]; const a=assetById(it.asset); if(!a) continue; const im=images.get(a.id)? null:null; const fakeW=it.size/100*Math.min(board.width,board.height); // bbox only
-   const imObj = null; const angle=it.angle*Math.PI/180; const dx=(q.x-it.x)*board.width, dy=(q.y-it.y)*board.height; const u=(dx*Math.cos(angle)+dy*Math.sin(angle)); const v=(-dx*Math.sin(angle)+dy*Math.cos(angle)); const aimg=assetById(it.asset); if(!aimg) continue; // bbox
-   const approx=images.get(aimg.id); // ignore exact alpha
-   // need actual image ratio if loaded
-   let ratio=1; const promise=images.get(aimg.id); if(promise && promise.__lastRatio) ratio=promise.__lastRatio;
-   const hh=fakeW*ratio; if(Math.abs(u)<=fakeW/2 && Math.abs(v)<=hh/2) return it;
- }
- return null; }
-async function updateRatios(){ for(const a of assets){ try{const im=await ensureImage(a.id); const p=images.get(a.id); if(p) p.__lastRatio=im.height/im.width; }catch{} } }
-
-function addItemAt(q,assetId,tokenId=''){
-  const a=assetById(assetId); if(!a||!bgId) return;
-  if(playTemplate && mode==='template'){
-    const slots=playTemplate.slots.filter(s=>s.asset===assetId && !items.some(it=>it.slotId===s.slotId));
-    let best=null,bestD=Infinity;
-    for(const s of slots){ const d=Math.hypot(q.x-s.x,q.y-s.y); const tol=Math.max(0.05,s.size/100*0.45); if(d<=tol && d<bestD){best=s;bestD=d} }
-    if(!best){ status('そのシールがはまる場所の近くをタップしてください'); return; }
-    items.push({id:uid(),asset:assetId,slotId:best.slotId,x:best.x,y:best.y,size:best.size,angle:best.angle,flip:best.flip,tokenId});
-    const h=hand.find(v=>v.id===tokenId); if(h) h.used=true;
-    pendingAssetId=''; selectedId=items.at(-1).id; renderAll(); draw(); saveState(); if(items.length===playTemplate.slots.length) status('完成！'); return;
-  }
-  const size=clamp(+$('initialSize').value||18,5,150);
-  items.push({id:uid(),asset:assetId,x:q.x,y:q.y,size,angle:0,flip:false,tokenId});
-  selectedId=items.at(-1).id; pendingAssetId=''; renderAll(); draw(); saveState();
-}
-
-function saveTemplateFromCurrent(overwrite=false){
-  if(!bgId) throw new Error('背景を選んでください'); if(!items.length) throw new Error('シールを配置してください');
-  const selId=$('templatePick').value; const old=templates.find(t=>t.id===selId);
-  const t={id:(overwrite&&old)?old.id:uid(),name:($('templateName').value.trim()||old?.name||`テンプレ${templates.length+1}`),bg:bgId,items:items.map(it=>({slotId:it.slotId||uid(),asset:it.asset,x:it.x,y:it.y,size:it.size,angle:it.angle,flip:!!it.flip}))};
-  if(overwrite&&old) templates=templates.map(v=>v.id===old.id?t:v); else templates.push(t);
-  $('templateName').value=t.name; renderTemplates(); $('templatePick').value=t.id; saveState(); status('テンプレを保存しました');
-}
-function loadTemplateScene(id){ const t=templates.find(v=>v.id===id); if(!t) throw new Error('テンプレがありません'); playTemplate=null; mode='choose'; $('mode').value='choose'; bgId=t.bg; items=t.items.map(s=>({id:uid(),asset:s.asset,slotId:s.slotId,x:s.x,y:s.y,size:s.size,angle:s.angle,flip:s.flip})); hand=[]; selectedId=''; pendingAssetId=''; renderAll(); draw(); saveState(); status('テンプレを配置として読み込みました'); }
-function deleteTemplate(id){ templates=templates.filter(v=>v.id!==id); if(playTemplate?.id===id) stopTemplateMode(); renderTemplates(); saveState(); status('テンプレを削除しました'); }
-function startTemplateMode(id){ const t=templates.find(v=>v.id===id); if(!t) throw new Error('テンプレがありません'); playTemplate={id:t.id,name:t.name,bg:t.bg,slots:copy(t.items)}; bgId=t.bg; items=[]; hand=t.items.map(s=>({id:uid(),asset:s.asset,slotId:s.slotId,used:false})); mode='template'; $('mode').value='template'; selectedId=''; pendingAssetId=''; renderAll(); draw(); saveState(); status('はめこみゲームを開始しました'); }
-function stopTemplateMode(){ playTemplate=null; hand=[]; pendingAssetId=''; if($('mode').value==='template') $('mode').value='choose'; mode=$('mode').value; renderAll(); draw(); saveState(); }
-
-board.addEventListener('pointerdown',e=>{ const q=canvasPos(e); const hit=hitItem(q); if(hit){ selectedId=hit.id; const off={x:q.x-hit.x,y:q.y-hit.y}; drag={id:e.pointerId,off}; board.setPointerCapture(e.pointerId); renderSelected(); draw(); return; } if(pendingAssetId){ addItemAt(q,pendingAssetId,hand.find(h=>!h.used&&h.asset===pendingAssetId)?.id||''); } else {selectedId=''; renderSelected(); draw();} });
-board.addEventListener('pointermove',e=>{ if(!drag) return; const it=currentItem(); if(!it) return; const q=canvasPos(e); it.x=clamp(q.x-drag.off.x,0,1); it.y=clamp(q.y-drag.off.y,0,1); draw(); });
-function endDrag(){ if(drag){drag=null; saveState();} }
-board.addEventListener('pointerup',endDrag); board.addEventListener('pointercancel',endDrag);
-
-$('sizeRange').oninput=()=>{ const x=currentItem(); if(!x) return; x.size=+$('sizeRange').value; renderSelected(); draw(); saveState(); };
-$('angleRange').oninput=()=>{ const x=currentItem(); if(!x) return; x.angle=+$('angleRange').value; renderSelected(); draw(); saveState(); };
-$('flip').onclick=()=>{ const x=currentItem(); if(!x) return; x.flip=!x.flip; draw(); saveState(); };
-$('resetAngle').onclick=()=>{ const x=currentItem(); if(!x) return; x.angle=0; renderSelected(); draw(); saveState(); };
-$('remove').onclick=()=>{ const x=currentItem(); if(!x) return; const handToken=hand.find(h=>h.id===x.tokenId); if(handToken) handToken.used=false; items=items.filter(v=>v.id!==x.id); selectedId=''; renderAll(); draw(); saveState(); };
-$('clear').onclick=()=>{ items=[]; selectedId=''; hand.forEach(h=>h.used=false); renderAll(); draw(); saveState(); };
-$('deselect').onclick=()=>{ selectedId=''; renderSelected(); draw(); };
-$('charQuery').oninput=renderCharacters;
-$('bgSelect').onchange=()=>{ bgId=$('bgSelect').value; renderBackgrounds(); draw(); saveState(); };
-$('randomBg').onclick=()=>{ if(!backgrounds.length) return; bgId=backgrounds[Math.floor(Math.random()*backgrounds.length)].id; renderBackgrounds(); draw(); saveState(); };
-$('mode').onchange=()=>{ mode=$('mode').value; renderPickerPanels(); };
-$('loadManifest').onclick=async()=>{ try{ await loadManifestData($('manifest').value); await updateRatios(); renderAll(); draw(); saveState(); status('素材を読み込みました'); }catch(e){ status(e.message||String(e)); } };
-$('saveTemplate').onclick=()=>{ try{ saveTemplateFromCurrent(false); }catch(e){ status(e.message); } };
-$('overwriteTemplate').onclick=()=>{ try{ saveTemplateFromCurrent(true); }catch(e){ status(e.message); } };
-$('loadTemplate').onclick=()=>{ try{ loadTemplateScene($('templatePick').value); }catch(e){ status(e.message); } };
-$('startTemplate').onclick=()=>{ try{ startTemplateMode($('templatePick').value); }catch(e){ status(e.message); } };
-$('stopTemplate').onclick=()=>stopTemplateMode();
-$('deleteTemplate').onclick=()=>{ if(confirm('このテンプレを削除しますか？')) deleteTemplate($('templatePick').value); };
-$('savePng').onclick=async()=>{ await draw(true); board.toBlob(b=>{if(b) download(b,'MARINE_STICKER.png'); draw();},'image/png'); };
-$('saveScene').onclick=()=>download(new Blob([JSON.stringify({type:'MARINE_STICKER_SCENE',bgId,items},null,2)],{type:'application/json'}),'MARINE_STICKER_scene.json');
-$('loadScene').onclick=()=>{ const input=document.createElement('input'); input.type='file'; input.accept='.json'; input.onchange=()=>{ const f=input.files[0]; if(!f) return; f.text().then(t=>{ const j=JSON.parse(t); if(j.type!=='MARINE_STICKER_SCENE') throw new Error('形式が違います'); bgId=j.bgId; items=j.items||[]; playTemplate=null; hand=[]; mode='choose'; $('mode').value='choose'; renderAll(); draw(); saveState(); status('作品を読み込みました'); }).catch(e=>status(e.message)); }; input.click(); };
-$('printBtn').onclick=async()=>{ await draw(true); window.print(); draw(); };
-
-$('publish').onclick=()=>{
-  const config={manifest:$('manifest').value,templates,rules:getRules()};
-  const clone=document.documentElement.cloneNode(true);
-  clone.querySelector('#title').textContent='MARINE STICKER';
-  clone.querySelector('#setup')?.classList.add('hidden');
-  if(clone.querySelector('#saveTemplate')) clone.querySelector('#saveTemplate').classList.add('hidden');
-  if(clone.querySelector('#overwriteTemplate')) clone.querySelector('#overwriteTemplate').classList.add('hidden');
-  if(clone.querySelector('#loadTemplate')) clone.querySelector('#loadTemplate').classList.add('hidden');
-  if(clone.querySelector('#deleteTemplate')) clone.querySelector('#deleteTemplate').classList.add('hidden');
-  let html='<!doctype html>'+clone.outerHTML;
-  html=html.replace(/const PUBLIC=\/\*PUBLIC_CONFIG\*\/[^]*?\/\*END_PUBLIC\*\//,'const PUBLIC=/*PUBLIC_CONFIG*/'+JSON.stringify(config).replace(/</g,'\\u003c')+'/*END_PUBLIC*/');
-  download(new Blob([html],{type:'text/html'}),'marine_sticker.html');
-};
-
-async function init(){
-  const saved=loadState();
-  if(saved){ bgId=saved.bgId||''; items=saved.items||[]; templates=saved.templates||[]; hand=saved.hand||[]; if(saved.manifest) $('manifest').value=saved.manifest; setRules(saved.rules||{}); if(saved.mode) $('mode').value=saved.mode; mode=$('mode').value; }
-  if(PUBLIC){ $('setup').classList.add('hidden'); $('title').textContent='MARINE STICKER'; setRules(PUBLIC.rules||{}); $('manifest').value=PUBLIC.manifest||$('manifest').value; templates=PUBLIC.templates||[]; await loadManifestData($('manifest').value); await updateRatios(); if((PUBLIC.rules?.publicMode||'free')==='template'){ startTemplateMode(templates[0]?.id); $('mode').disabled=true; } else if((PUBLIC.rules?.publicMode||'free')==='both'){ $('mode').disabled=false; } else { $('mode').value='choose'; $('mode').disabled=true; } }
-  else {
-    if($('manifest').value){ try{ await loadManifestData($('manifest').value); await updateRatios(); }catch(e){ status('素材を読み込むと開始できます'); } }
-    if(saved?.playTemplateId && templates.length){ const t=templates.find(v=>v.id===saved.playTemplateId); if(t){ playTemplate={id:t.id,name:t.name,bg:t.bg,slots:copy(t.items)}; mode='template'; $('mode').value='template'; } }
-  }
-  renderAll(); draw();
-}
-init();
-</script>
-</body>
-</html>
+function validStage(t){return t&&typeof t.id==='string'&&typeof t.name==='string'&&get(t.bg)?.kind==='background'&&eligible(get(t.bg))&&Array.isArray(t.slots)&&t.slots.length>0&&t.slots.length<=200&&new Set(t.slots.map(x=>x.slot)).size===t.slots.length&&t.slots.every(x=>typeof x.slot==='string'&&get(x.asset)?.kind==='pose'&&eligible(get(x.asset))&&[x.x,x.y,x.size,x.angle].every(Number.isFinite)&&x.x>=0&&x.x<=1&&x.y>=0&&x.y<=1&&x.size>=2&&x.size<=150)}
+function renderStages(){let sel=$('stagePick'),id=sel.value;sel.replaceChildren(...stages.map(t=>new Option(t.name+'（'+t.slots.length+'枚）',t.id)));if(stages.some(t=>t.id===id))sel.value=id;else if(activeStage)sel.value=activeStage.id;let on=!!activeStage;document.querySelectorAll('.adminPuzzle').forEach(e=>e.classList.toggle('hidden',!!PUBLIC));$('puzzles').classList.toggle('hidden',!!PUBLIC&&(rules().publicMode==='free'||!stages.length));$('stageExit').classList.toggle('hidden',!!PUBLIC&&rules().publicMode==='puzzle');for(let k of ['bgpick','randomBg','mode'])$(k).disabled=on||(k==='mode'&&!!PUBLIC&&rules().stickmode!=='both');$('bgtiles').classList.toggle('hidden',on);$('deal').classList.toggle('hidden',on);$('stageInfo').textContent=on?(items.length===activeStage.slots.length?'完成！ おめでとう！':activeStage.name+'：'+items.length+' / '+activeStage.slots.length+' 枚。シールを選び、見本の位置をタップ。'):(PUBLIC?'ステージを選んで遊ぼう！':'自由配置で作品を作り、現在の配置を登録してください。');if(on)$('count').textContent='('+items.length+'/'+activeStage.slots.length+')';for(let k of ['stagePlay','stageRandom','stageEdit','stageDelete','stageUpdate'])$(k).disabled=!stages.length;}
+function registerStage(overwrite){if(PUBLIC||activeStage)throw Error('自由配置で登録してください');let old=stages.find(t=>t.id===$('stagePick').value);let t={id:overwrite&&old?old.id:uid(),name:$('stageName').value.trim()||(overwrite&&old?old.name:'ステージ '+(stages.length+1)),bg,slots:items.map(x=>({slot:uid(),asset:x.asset,x:x.x,y:x.y,size:x.size,angle:x.angle,flip:!!x.flip}))};if(!validStage(t))throw Error('背景と有効なシールを配置してください');if(overwrite&&old)stages=stages.map(x=>x.id===old.id?t:x);else stages.push(t);renderStages();$('stagePick').value=t.id;scheduleSave();status('ステージを登録しました')}
+function startStage(id){let t=stages.find(t=>t.id===id);if(!validStage(t))throw Error('ステージの素材が不足しています');if(!activeStage)freeScene=snap();activeStage=t;bg=t.bg;items=[];hand=t.slots.map(s=>({id:uid(),asset:s.asset,used:false}));for(let i=hand.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[hand[i],hand[j]]=[hand[j],hand[i]]}pending=null;selected=null;history=[];future=[];renderAll();$('stagePick').value=id;draw();scheduleSave()}
+function exitStage(){if(!activeStage)return;activeStage=null;let old=freeScene;freeScene=null;history=[];future=[];restoreSnap(old||{bg,items:[],hand:[]})}
+function puzzlePlace(q){let a=pending?.asset,token=hand.find(h=>h.id===pending?.token&&!h.used);if(!token||token.asset!==a)return;let w=board.width,h=board.height,short=Math.min(w,h),candidates=activeStage.slots.filter(s=>s.asset===a&&!items.some(x=>x.slot===s.slot)).map(s=>({s,d:Math.hypot((q.x-s.x)*w,(q.y-s.y)*h)/short})).filter(o=>o.d<=Math.max(.025,o.s.size/100*.55)).sort((a,b)=>a.d-b.d);if(!candidates.length){status('別の場所を探してみよう！');return}checkpoint();let s=candidates[0].s;items.push({...s,id:uid(),token:token.id});token.used=true;pending=null;selected=null;renderAll();draw();scheduleSave();status(items.length===activeStage.slots.length?'完成！ おめでとう！':'ぴったり！')}
+action('stageSave',()=>registerStage(false));action('stageUpdate',()=>registerStage(true));action('stagePlay',()=>startStage($('stagePick').value));action('stageRandom',()=>{let list=stages.filter(validStage);if(list.length)startStage(list[Math.floor(Math.random()*list.length)].id)});action('stageExit',exitStage);action('stageEdit',()=>{if(PUBLIC)return;let t=stages.find(x=>x.id===$('stagePick').value);if(!validStage(t))throw Error('素材不足');activeStage=null;freeScene=null;history=[];future=[];bg=t.bg;items=t.slots.map(s=>({...s,id:uid()}));hand=[];pending=null;selected=null;$('mode').value='choose';$('stageName').value=t.name;renderAll();draw();scheduleSave()});action('stageDelete',()=>{if(PUBLIC)return;let id=$('stagePick').value;if(confirm('ステージを削除しますか？')){if(activeStage?.id===id)exitStage();stages=stages.filter(t=>t.id!==id);renderAll();scheduleSave()}});action('stageExport',()=>{if(!PUBLIC)download(json({type:'MARINE_STICKER_STAGES',schema:1,stages}),'STICKER_stages.json')});action('stageImport',async()=>{if(PUBLIC)return;let [f]=await filePick('.json');if(!f)return;let j=JSON.parse(await f.text());if(j.type!=='MARINE_STICKER_STAGES'||j.schema!==1||!Array.isArray(j.stages)||!j.stages.every(validStage))throw Error('形式または素材IDが一致しません');let m=new Map(stages.map(t=>[t.id,t]));for(let t of j.stages)m.set(t.id,t);if(activeStage)exitStage();stages=[...m.values()];renderAll();scheduleSave()});
+// Prevent importing ordinary scenes during a puzzle or changing its layout.
+$('openjson').addEventListener('click',e=>{if(activeStage){e.stopImmediatePropagation();status('自由配置に戻ってから読み込んでください')}},true);
+init();</script></body></html>
